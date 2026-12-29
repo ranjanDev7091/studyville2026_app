@@ -1,0 +1,96 @@
+
+import 'package:dio/dio.dart';
+import 'package:get/get.dart';
+
+import '../rs_m_c.dart';
+
+
+class CbtRequest {
+  final String url;
+  final bool isStandredData;
+  final Map<String, dynamic> data;
+
+  CbtRequest({
+    required this.url,
+    required this.data,
+    this.isStandredData = false,
+  });
+
+  Dio _dio() {
+    // Put your authorization token here
+    return Dio(
+      BaseOptions(
+        headers: {
+          "Content-Type": "application/json",
+          "Access-Control-Allow-Origin": "*",
+          'X-Requested-With': 'XMLHttpRequest',
+          // Required for CORS support to work
+          "Access-Control-Allow-Credentials": true,
+          // Required for cookies, authorization headers with HTTPS
+          "Access-Control-Allow-Headers":
+              "Origin,Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token,locale",
+          "Access-Control-Allow-Methods": "POST,OPTIONS",
+        },
+      ),
+    );
+  }
+
+  void get({
+    required Function() beforeSend,
+    required Function(dynamic data) onSuccess,
+    required Function(dynamic error) onError,
+  }) {
+    _dio()
+        .get(url, queryParameters: data)
+        .then((res) {
+          onSuccess(res.data);
+        })
+        .catchError((error) {
+          onError(error);
+        });
+  }
+
+  void postRequest({
+    required Function() beforeSend,
+    required Function(dynamic data) onSuccess,
+    required Function(dynamic error) onError,
+  }) async {
+    // _dio().post(url, data: data).then((res) {
+    try {
+      data.addIf(true, "PR_APP_KEY", RSConfig.application);
+    } catch (e) {}
+
+    _dio()
+        .post(url, data: isStandredData ? await getRequestData() : data)
+        .then((res) {
+          // if (res.data["MESSAGE"] == "You aren't valid!!") {
+          //   CboToast.showText(text: "Session Expired!!");
+          //   // prefHandler.logout();
+          //   // Get.to(() => SplashView());
+          // } else {
+          onSuccess(res.data);
+          // }
+        })
+        .catchError((error) {
+          onError(error);
+        });
+  }
+
+  getRequestData() async {
+    try {
+      data.addIf(true, "PR_APP_KEY", RSConfig.application);
+    } catch (e) {}
+
+    return {
+      "CBT_REQUEST_DATA": data,
+      "REQUEST_TRACKING": {
+        "PR_LOCATION": "",
+        "PR_ID_ADDRESS": "",
+        "PR_LAT_LONG": "asdas",
+        "PR_BATTERY": "rewrw",
+        "PR_OS": "dewrewr",
+        "PR_PHONE_BRAND": "",
+      },
+    };
+  }
+}
